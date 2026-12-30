@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws the desk board (weather, today, outstanding, coming up) as a grayscale PNG.
+"""Draws the desk board (weather and one ranked to-do list) as a grayscale PNG.
 
   python3 build.py                 live weather, output in site/
   python3 build.py --sample        sample weather, for previews without a network
@@ -14,8 +14,8 @@ ROOT = Path(__file__).parent
 TZ = ZoneInfo("America/New_York")
 LAT, LON = 36.0014, -78.9382            # Duke West Campus
 W, H = 1072, 1240                       # Paperwhite 3 width; height leaves room for the browser bar
-M, PAD = 44, 36
-INK, SOFT, RULE = 0, 85, 150
+M = 44
+INK, SOFT = 0, 85
 
 def font(name, size): return ImageFont.truetype(str(ROOT / "fonts" / f"{name}.ttf"), size)
 
@@ -106,93 +106,51 @@ def icon(code, size, day=True):
     return im.resize((size, size), Image.LANCZOS)
 
 # ---------- drawing ----------
-def heading(d, x, y, text): d.text((x, y), text, font=font("SemiBold", 34), fill=SOFT)
-
-def fit_rows(d, items, f, width, bottom, y, draw_row, height_of):
-    """Draws rows until space runs out, then says how many are left."""
-    for i, it in enumerate(items):
-        left = len(items) - i
-        need = height_of(it) + (44 if left > 1 else 0)
-        if y + need > bottom:
-            d.text((d_x[0], y), f"+{left} more", font=font("Regular", 34), fill=SOFT); return
-        y = draw_row(it, y)
-
-d_x = [0]
-
-def draw(board, wx, now, big=False):
-    k = 1.26 if big else 1
-    q = lambda v: round(v * k)
+def draw(board, wx, now):
     im = Image.new("L", (W, H), 255); d = ImageDraw.Draw(im); today = now.date()
-    d.text((M, 34), f"{now.strftime('%A, %B')} {now.day}", font=font("Bold", 60), fill=INK)
-    top, midx, midy = 136, W // 2, 136 + (H - 136 - 70) // 2
-    bottom = H - 70
-    d.line([(M, top), (W - M, top)], fill=INK, width=4)
-    d.line([(M, midy), (W - M, midy)], fill=RULE, width=2)
-    d.line([(midx, top + 28), (midx, bottom - 8)], fill=RULE, width=2)
-    colw = midx - M - PAD
-    L, R = M, midx + PAD
+    put = lambda x, y, t, f, size, fill=INK, anchor="la": d.text((x, y), t, font=font(f, size), fill=fill, anchor=anchor)
+    R, bottom = W - M, H - 64
+    put(M, 34, f"{now.strftime('%A, %B')} {now.day}", "Bold", 62)
+    d.line([(M, 136), (R, 136)], fill=INK, width=4)
 
-    # weather
-    y = top + 28; heading(d, L, y, "Weather")
+    # weather: now on the left, the next hours on the right
     if wx:
-        c = wx["current"]
-        im.paste(icon(c["weather_code"], 176, bool(c["is_day"])), (midx - PAD - 176, y + 48))
-        d.text((L - 2, y + 34), f"{round(c['temperature_2m'])}°", font=font("Bold", 168), fill=INK)
-        d.text((L, y + 234), WORDS.get(c["weather_code"], ""), font=font("SemiBold", 48 if big else 42), fill=INK)
-        d.text((L, y + 288), f"High {round(wx['high'])}°, low {round(wx['low'])}°, rain {round(wx['rain'])}%",
-               font=font("Regular", 37 if big else 34), fill=SOFT)
-        n = max(1, len(wx["hourly"])); cw = colw / 3
-        for i, (lab, t, code, _) in enumerate(wx["hourly"]):
-            x = L + cw * i; day = 7 <= (int(lab.split()[0]) % 12 + (12 if lab.endswith("PM") else 0)) < 18
-            d.text((x, y + 368), lab, font=font("Regular", 36 if big else 32), fill=SOFT)
-            d.text((x, y + 404), f"{round(t)}°", font=font("SemiBold", 50 if big else 46), fill=INK)
-            im.paste(icon(code, 58, day), (int(x + (84 if big else 78)), y + 402))
+        c = wx["current"]; code = c["weather_code"]
+        temp = f"{round(c['temperature_2m'])}°"; tw = round(d.textlength(temp, font=font("Bold", 244)))
+        put(M - 5, 366, temp, "Bold", 244, anchor="ls")
+        x = M + tw + 22; size = min(214, 712 - x)       # a three-digit day gets a smaller icon
+        im.paste(icon(code, size, bool(c["is_day"])), (x, 372 - round(size * .92)))
+        put(M, 404, WORDS.get(code, ""), "SemiBold", 62)
+        put(M, 482, f"High {round(wx['high'])}°, low {round(wx['low'])}°, rain {round(wx['rain'])}%", "Regular", 44, SOFT)
+        for i, (lab, t, hc, _) in enumerate(wx["hourly"]):
+            y = 222 + 124 * i; h24 = int(lab.split()[0]) % 12 + (12 if lab.endswith("PM") else 0)
+            put(732, y, lab, "Regular", 40, SOFT, "lm")
+            im.paste(icon(hc, 74, 7 <= h24 < 18), (860, y - 38))
+            put(R, y, f"{round(t)}°", "SemiBold", 58, anchor="rm")
     else:
-        d.text((L, y + 70), "Couldn't load", font=font("Regular", 40), fill=INK)
-        d.text((L, y + 118), "the weather.", font=font("Regular", 40), fill=INK)
+        put(M, 210, "Couldn't load the weather.", "Regular", 52)
+    d.line([(M, 572), (R, 572)], fill=INK, width=4)
 
-    f_item, f_sub = font("SemiBold", q(38)), font("Regular", q(32) - (2 if big else 0))
-
-    def checklist(x, y, title, items, bottom, empty):
-        heading(d, x, y, title); y += 64; d_x[0] = x
-        if not items: d.text((x, y), empty, font=font("Regular", 40), fill=INK); return
-        tx, tw = x + q(48), colw - q(48)
-        def parts(it):
-            it = {"text": it} if isinstance(it, str) else it
-            return wrap(d, it["text"], f_item, tw), (day_label(date.fromisoformat(it["due"]), today) if it.get("due") else None)
-        def hgt(it): ls, s = parts(it); return q(46) * len(ls) + (q(38) if s else 0)
-        def row(it, y):
-            ls, s = parts(it)
-            d.rounded_rectangle([x, y + q(6), x + q(31), y + q(37)], radius=6, outline=INK, width=4)
-            for l in ls: d.text((tx, y), l, font=f_item, fill=INK); y += q(46)
-            if s: d.text((tx, y), s, font=f_sub, fill=INK if s == "Overdue" else SOFT); y += q(38)
-            return y + 20
-        fit_rows(d, items, f_item, tw, bottom, y, row, hgt)
-
-    checklist(R, top + 28, "Today", board.get("today", []), midy - 12, "All clear.")
-    order = sorted(board.get("outstanding", []), key=lambda i: i.get("due") or "9999")
-    checklist(L, midy + 28, "Outstanding", order, bottom, "Nothing waiting.")
-
-    # coming up
-    y = midy + 28; heading(d, R, y, "Coming up"); y += 64; d_x[0] = R
-    ev = sorted((e for e in board.get("upcoming", []) if datetime.fromisoformat(e["at"]).replace(tzinfo=TZ) >= now),
-                key=lambda e: e["at"])
-    if not ev: d.text((R, y), "Nothing scheduled.", font=font("Regular", 40), fill=INK)
-    def e_h(e): return q(38) + q(46) * len(wrap(d, e["text"], f_item, colw))
-    def e_row(e, y):
-        t = datetime.fromisoformat(e["at"])
-        d.text((R, y), f"{day_label(t.date(), today)}, {clock(t)}", font=f_sub, fill=SOFT); y += q(38)
-        for l in wrap(d, e["text"], f_item, colw): d.text((R, y), l, font=f_item, fill=INK); y += q(46)
-        return y + 24
-    fit_rows(d, ev, f_item, colw, bottom, y, e_row, e_h)
+    # one list, already in the order it should be done
+    put(M, 596, "To do", "SemiBold", 42, SOFT)
+    items, y, step = board.get("todo", []), 662, 98
+    if not items: put(M, y + 10, "All clear.", "Regular", 60)
+    room = (bottom - y) // step
+    for it in items[:room]:
+        when = day_label(date.fromisoformat(it["due"]), today) if it.get("due") else ""
+        mid = y + step // 2
+        d.rounded_rectangle([M, mid - 23, M + 46, mid + 23], radius=8, outline=INK, width=5)
+        wf = font("Regular", 40); ww = d.textlength(when, font=wf)
+        tf = font("SemiBold", 58); x = M + 72
+        d.text((x, mid), wrap(d, it["text"], tf, R - ww - 28 - x, 1)[0], font=tf, fill=INK, anchor="lm")
+        put(R, mid, when, "Bold" if when == "Overdue" else "Regular", 40, INK if when == "Overdue" else SOFT, "rm")
+        y += step
 
     # footer: says plainly when either half is old
     up = datetime.fromisoformat(board["updated"]).astimezone(TZ)
     lists = clock(up) if up.date() == today else f"{up.strftime('%a, %b')} {up.day}"
-    d.line([(M, bottom + 4), (W - M, bottom + 4)], fill=RULE, width=2)
-    d.text((M, bottom + 18), (f"Weather {clock(now)}" if wx else f"Last try {clock(now)}"), font=font("Regular", 28), fill=SOFT)
-    s = f"Lists updated {lists}"; f = font("Regular", 28)
-    d.text((W - M - d.textlength(s, font=f), bottom + 18), s, font=f, fill=SOFT)
+    put(M, bottom + 14, f"Weather {clock(now)}" if wx else f"Last try {clock(now)}", "Regular", 30, SOFT)
+    put(R, bottom + 14, f"List updated {lists}", "Regular", 30, SOFT, "ra")
     return im
 
 PAGE = """<!DOCTYPE html>
@@ -205,7 +163,7 @@ PAGE = """<!DOCTYPE html>
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--sample", action="store_true"); ap.add_argument("--big", action="store_true"); ap.add_argument("--now"); ap.add_argument("--board", default=str(ROOT / "board.json"))
+    ap.add_argument("--sample", action="store_true"); ap.add_argument("--now"); ap.add_argument("--board", default=str(ROOT / "board.json"))
     ap.add_argument("--no-weather", action="store_true"); ap.add_argument("--out", default=str(ROOT / "site"))
     a = ap.parse_args()
     now = datetime.fromisoformat(a.now).replace(tzinfo=TZ) if a.now else datetime.now(TZ)
@@ -213,7 +171,7 @@ if __name__ == "__main__":
     try: wx = None if a.no_weather else json.loads((ROOT / "sample_weather.json").read_text()) if a.sample else live_weather(now)
     except Exception as e: print("weather failed:", e); wx = None
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
-    img = draw(board, wx, now, a.big)
+    img = draw(board, wx, now)
     img.quantize(16, dither=Image.Dither.NONE).convert("L").save(out / "board.png", optimize=True)
     (out / "index.html").write_text(PAGE % (now.strftime("%Y%m%d%H%M"), W, H))
     print("wrote", out / "board.png", (out / "board.png").stat().st_size // 1024, "KB")

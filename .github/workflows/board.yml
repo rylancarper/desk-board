@@ -24,7 +24,7 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install pillow tzdata
-      - run: python build.py --big
+      - run: python build.py
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site
