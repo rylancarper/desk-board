@@ -1,0 +1,3 @@
+{"current":{"temperature_2m":47,"weather_code":2,"is_day":1},
+ "hourly":[["6 PM",43,2,5],["9 PM",38,0,5],["12 AM",35,0,10]],
+ "high":52,"low":33,"rain":10}
