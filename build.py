@@ -138,20 +138,37 @@ def draw(board, wx, now):
     else:
         put(M, 190, "Couldn't load", "Regular", 52); put(M, 252, "the weather.", "Regular", 52)
 
-    # right: one list, already in the order it should be done
-    L = mid + 34; y = top + 28; put(L, y, "To do", "SemiBold", 42, SOFT); y += 70
+    # right, top: the to-do list, already in the order it should be done
+    L = mid + 34; y = top + 28; split = 664
+    events = sorted((e for e in board.get("events", []) if datetime.fromisoformat(e["at"]).replace(tzinfo=TZ) >= now),
+                    key=lambda e: e["at"])
+    floor = split - 20 if events else bottom
+    put(L, y, "To do", "SemiBold", 42, SOFT); y += 66
     items = board.get("todo", [])
     if not items: put(L, y, "All clear.", "Regular", 60)
     tf, x = font("SemiBold", 54), L + 66
     for it in items:
         lines = wrap(d, it["text"], tf, R - x)
         when = day_label(date.fromisoformat(it["due"]), today) if it.get("due") else ""
-        if y + 60 * len(lines) + (44 if when else 0) > bottom: break
+        if y + 60 * len(lines) + (42 if when else 0) > floor: break
         d.rounded_rectangle([L, y + 10, L + 44, y + 54], radius=8, outline=INK, width=5)
         for l in lines: d.text((x, y), l, font=tf, fill=INK); y += 60
         late = when == "Overdue"
-        if when: put(x, y, when, "Bold" if late else "Regular", 38, INK if late else SOFT); y += 44
-        y += 28
+        if when: put(x, y, when, "Bold" if late else "Regular", 38, INK if late else SOFT); y += 42
+        y += 24
+
+    # right, bottom: the next thing on the calendar, then the one after it
+    if events:
+        at = lambda e: datetime.fromisoformat(e["at"])
+        d.line([(L, split), (R, split)], fill=RULE, width=3)
+        put(L, split + 24, "Next up", "SemiBold", 42, SOFT)
+        y = split + 84
+        for l in wrap(d, events[0]["text"], font("SemiBold", 62), R - L): put(L, y, l, "SemiBold", 62); y += 68
+        put(L, y + 4, f"{day_label(at(events[0]).date(), today)}, {clock(at(events[0]))}", "Regular", 48)
+        if len(events) > 1 and y + 116 < bottom:
+            n = at(events[1]); near = (n.date() - today).days < 7
+            t = f"Then: {events[1]['text']}, {n.strftime('%a') if near else n.strftime('%b ') + str(n.day)}, {clock(n)}"
+            put(L, y + 74, wrap(d, t, font("Regular", 36), R - L, 1)[0], "Regular", 36, SOFT)
 
     # footer: says plainly when either half is old
     up = datetime.fromisoformat(board["updated"]).astimezone(TZ)

@@ -1,10 +1,35 @@
 {
-  "updated": "2026-12-30T17:25:00-05:00",
+  "updated": "2026-12-30T17:32:00-05:00",
   "todo": [
-    {"text": "Tent: IDs, captain, name", "due": "2027-01-01"},
-    {"text": "Declare certificate", "due": "2026-12-30"},
-    {"text": "Check spring classes", "due": "2026-12-30"},
-    {"text": "Reply to K.", "due": "2026-12-31"},
-    {"text": "Write letter", "due": "2027-01-04"}
+    {
+      "text": "Tent: IDs, captain",
+      "due": "2027-01-01"
+    },
+    {
+      "text": "Declare certificate",
+      "due": "2026-12-30"
+    },
+    {
+      "text": "Check spring classes",
+      "due": "2026-12-30"
+    },
+    {
+      "text": "Reply to K.",
+      "due": "2026-12-31"
+    },
+    {
+      "text": "Write letter",
+      "due": "2027-01-04"
+    }
+  ],
+  "events": [
+    {
+      "text": "Tent registration",
+      "at": "2027-01-01T12:00"
+    },
+    {
+      "text": "Classes start",
+      "at": "2027-01-06T08:30"
+    }
   ]
 }
