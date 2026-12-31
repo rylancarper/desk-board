@@ -147,12 +147,14 @@ def draw(board, wx, now):
                     key=lambda e: e["at"])
     floor = split - 20 if events else bottom
     put(L, y, "To do", "SemiBold", 42, SOFT); y += 66
-    items = board.get("todo", [])
+    # Only a "hard" deadline can be overdue. Other dates are just when to do it, so they drop off once they pass.
+    items = [i for i in board.get("todo", []) if not i.get("until") or date.fromisoformat(i["until"]) >= today]
     if not items: put(L, y, "All clear.", "Regular", 60)
     tf, x = font("SemiBold", 54), L + 66
     for it in items:
         lines = wrap(d, it["text"], tf, R - x)
         when = day_label(date.fromisoformat(it["due"]), today) if it.get("due") else ""
+        if when == "Overdue" and not it.get("hard"): when = ""
         if y + 60 * len(lines) + (48 if when else 0) > floor: break
         d.rounded_rectangle([L, y + 10, L + 44, y + 54], radius=8, outline=INK, width=5)
         for l in lines: d.text((x, y), l, font=tf, fill=INK); y += 60
