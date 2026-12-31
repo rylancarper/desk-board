@@ -188,9 +188,10 @@ d.style.cssText="position:absolute;left:0;top:0;width:"+i.width+"px;height:"+i.h
 setTimeout(function(){d.style.background="#fff"},500);
 setTimeout(function w(){if(i.complete||t++>20)document.body.removeChild(d);else setTimeout(w,250)},1000)})()</script>"""
 # Plain links, so a tap works even where the Kindle's old browser won't run scripts.
-# The script only picks a random picture. The board reloads itself, and a picture stays until it's tapped.
+# The script only moves on to the next picture. The board reloads itself, and a picture stays until it's tapped.
 BOARD = HEAD % '<meta http-equiv="refresh" content="1800">\n' + """<a href="%s" onclick="return go()"><img src="board.png?%s" width="%d" height="%d" alt="Desk board"></a>
-<script>function go(){var n=%d;if(!n)return false;location.href="p"+(1+new Date().getTime()%%n)+".html";return false}</script>""" + FLASH.replace("%", "%%") + "</body></html>\n"
+<script>function go(){var n=%d,k=new Date().getTime()%%n;if(!n)return false;try{var m=parseInt(localStorage.getItem("k"),10);if(m>=0)k=(m+1)%%n;localStorage.setItem("k",k)}catch(e){}
+location.href="p"+(1+k)+".html";return false}</script>""" + FLASH.replace("%", "%%") + "</body></html>\n"
 PICTURE = HEAD % "" + """<a href="./?%s"><img src="p%d.png?%s" width="%d" height="%d" alt="Picture. Tap for the board."></a>""" + FLASH.replace("%", "%%") + "</body></html>\n"
 
 if __name__ == "__main__":
