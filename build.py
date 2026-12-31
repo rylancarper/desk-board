@@ -109,13 +109,16 @@ def icon(code, size, day=True):
     return im.resize((size, size), Image.LANCZOS)
 
 # ---------- drawing ----------
+# The stand hides about 7 mm of screen at the charging end, so the words stay clear of it. Pictures still fill the page.
+LEFT, RIGHT = (M + 52, M) if TURN == 90 else (M, M + 52)
+
 def draw(board, wx, now):
     """The board as you read it, with the Kindle on its side."""
     im = Image.new("L", (W, H), 255); d = ImageDraw.Draw(im); today = now.date()
     put = lambda x, y, t, f, size, fill=INK, anchor="la": d.text((x, y), t, font=font(f, size), fill=fill, anchor=anchor)
-    R, top, bottom, mid = W - M, 132, H - 62, 560
-    put(M, 32, f"{now.strftime('%A, %B')} {now.day}", "Bold", 62)
-    d.line([(M, top), (R, top)], fill=INK, width=4)
+    R, top, bottom, mid = W - RIGHT, 132, H - 62, LEFT + 510
+    put(LEFT, 32, f"{now.strftime('%A, %B')} {now.day}", "Bold", 62)
+    d.line([(LEFT, top), (R, top)], fill=INK, width=4)
     d.line([(mid, top + 34), (mid, bottom - 14)], fill=RULE, width=3)
 
     # left: weather
@@ -123,20 +126,20 @@ def draw(board, wx, now):
     if wx:
         c = wx["current"]; code = c["weather_code"]
         temp = f"{round(c['temperature_2m'])}°"; tw = round(d.textlength(temp, font=font("Bold", 214)))
-        put(M - 4, 344, temp, "Bold", 214, anchor="ls")
-        x = M + tw + 6; size = min(168, WR - x)
+        put(LEFT - 4, 344, temp, "Bold", 214, anchor="ls")
+        x = LEFT + tw + 6; size = min(168, WR - x)
         im.paste(icon(code, size, bool(c["is_day"])), (WR - size, 350 - round(size * .94)))
-        put(M, 384, WORDS.get(code, ""), "SemiBold", 58)
-        put(M, 462, f"High {round(wx['high'])}°, low {round(wx['low'])}°", "Regular", 47, SOFT)
-        put(M, 522, f"Rain {round(wx['rain'])}%", "Regular", 47, SOFT)
-        col = (WR - M) / 3
+        put(LEFT, 384, WORDS.get(code, ""), "SemiBold", 58)
+        put(LEFT, 462, f"High {round(wx['high'])}°, low {round(wx['low'])}°", "Regular", 47, SOFT)
+        put(LEFT, 522, f"Rain {round(wx['rain'])}%", "Regular", 47, SOFT)
+        col = (WR - LEFT) / 3
         for i, (lab, t, hc, _) in enumerate(wx["hourly"]):
-            x = round(M + col * i); h24 = int(lab.split()[0]) % 12 + (12 if lab.endswith("PM") else 0)
+            x = round(LEFT + col * i); h24 = int(lab.split()[0]) % 12 + (12 if lab.endswith("PM") else 0)
             put(x, 664, lab, "Regular", 45, SOFT)
             im.paste(icon(hc, 104, 7 <= h24 < 18), (x - 4, 730))
             put(x, 852, f"{round(t)}°", "SemiBold", 60)
     else:
-        put(M, 190, "Couldn't load", "Regular", 52); put(M, 252, "the weather.", "Regular", 52)
+        put(LEFT, 190, "Couldn't load", "Regular", 52); put(LEFT, 252, "the weather.", "Regular", 52)
 
     # right, top: the to-do list, already in the order it should be done
     L = mid + 34; y = top + 28; split = 682
@@ -173,7 +176,7 @@ def draw(board, wx, now):
     # footer: says plainly when either half is old
     up = datetime.fromisoformat(board["updated"]).astimezone(TZ)
     lists = clock(up) if up.date() == today else f"{up.strftime('%a, %b')} {up.day}"
-    put(M, bottom + 10, f"Weather {clock(now)}" if wx else f"Last try {clock(now)}", "Regular", 34, SOFT)
+    put(LEFT, bottom + 10, f"Weather {clock(now)}" if wx else f"Last try {clock(now)}", "Regular", 34, SOFT)
     put(R, bottom + 10, f"List updated {lists}", "Regular", 34, SOFT, "ra")
     return im
 
