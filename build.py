@@ -182,13 +182,16 @@ HEAD = """<!DOCTYPE html>
 <meta name="robots" content="noindex,nofollow">
 %s<style>html,body{margin:0;padding:0;background:#fff}img{display:block;border:0}a{outline:0;-webkit-tap-highlight-color:rgba(0,0,0,0)}</style></head>
 <body>"""
+# E-ink keeps a faint trace of the last image. Going black, then white, before the new one shows clears most of it.
+FLASH = """<script>(function(){var i=document.images[0],d=document.createElement("div"),t=0;
+d.style.cssText="position:absolute;left:0;top:0;width:"+i.width+"px;height:"+i.height+"px;background:#000";document.body.appendChild(d);
+setTimeout(function(){d.style.background="#fff"},500);
+setTimeout(function w(){if(i.complete||t++>20)document.body.removeChild(d);else setTimeout(w,250)},1000)})()</script>"""
 # Plain links, so a tap works even where the Kindle's old browser won't run scripts.
 # The script only picks a random picture. The board reloads itself, and a picture stays until it's tapped.
 BOARD = HEAD % '<meta http-equiv="refresh" content="1800">\n' + """<a href="%s" onclick="return go()"><img src="board.png?%s" width="%d" height="%d" alt="Desk board"></a>
-<script>function go(){var n=%d;if(!n)return false;location.href="p"+(1+new Date().getTime()%%n)+".html";return false}</script></body></html>
-"""
-PICTURE = HEAD % "" + """<a href="./?%s"><img src="p%d.png?%s" width="%d" height="%d" alt="Picture. Tap for the board."></a></body></html>
-"""
+<script>function go(){var n=%d;if(!n)return false;location.href="p"+(1+new Date().getTime()%%n)+".html";return false}</script>""" + FLASH.replace("%", "%%") + "</body></html>\n"
+PICTURE = HEAD % "" + """<a href="./?%s"><img src="p%d.png?%s" width="%d" height="%d" alt="Picture. Tap for the board."></a>""" + FLASH.replace("%", "%%") + "</body></html>\n"
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
