@@ -15,7 +15,7 @@ TZ = ZoneInfo("America/New_York")
 LAT, LON = 36.0014, -78.9382            # Duke West Campus
 # Paperwhite 3 screen: 1072 x 1448. The browser bar leaves about 1072 x 1231 for the page.
 # The browser can't rotate, so the board is drawn wide and then turned to fit the upright screen.
-W, H = 1228, 1072
+W, H = 1280, 1072                      # the space beside the browser bar, measured from photos of the real Kindle
 TURN = 90                               # 90: charging port on the left. 270: port on the right.
 M = 44
 INK, SOFT, RULE = 0, 0, 60             # grays wash out on the real screen, so small text is black too
@@ -180,18 +180,19 @@ def draw(board, wx, now):
 HEAD = """<!DOCTYPE html>
 <html><head><meta charset="utf-8"><title>Desk board</title>
 <meta name="robots" content="noindex,nofollow">
-%s<style>html,body{margin:0;padding:0;background:#fff}img{display:block;border:0}a{outline:0;-webkit-tap-highlight-color:rgba(0,0,0,0)}</style></head>
-<body>"""
+%s<style>html,body{margin:0;padding:0;background:#fff}#b{position:relative;overflow:hidden;width:1072px;height:1284px}img{display:block;border:0}a{outline:0;-webkit-tap-highlight-color:rgba(0,0,0,0)}</style></head>
+<body><div id="b">"""
 # E-ink keeps a faint trace of the last image. Going black, then white, before the new one shows clears most of it.
-FLASH = """<script>(function(){var i=document.images[0],d=document.createElement("div"),t=0;
-d.style.cssText="position:absolute;left:0;top:0;width:"+i.width+"px;height:"+i.height+"px;background:#000";document.body.appendChild(d);
+# Pictures are drawn a little too long, and the page trims them to the exact space there is, so no white edge shows.
+FLASH = """</div><script>(function(){var b=document.getElementById("b"),i=document.images[0],d=document.createElement("div"),t=0,h=window.innerHeight;
+if(h>1240&&h<=1300)b.style.height=h+"px";
+d.style.cssText="position:absolute;left:0;top:0;width:1072px;height:1300px;background:#000";b.appendChild(d);
 setTimeout(function(){d.style.background="#fff"},500);
-setTimeout(function w(){if(i.complete||t++>20)document.body.removeChild(d);else setTimeout(w,250)},1000)})()</script>"""
+setTimeout(function w(){if(i.complete||t++>20)b.removeChild(d);else setTimeout(w,250)},1000)})()</script>"""
 # Plain links, so a tap works even where the Kindle's old browser won't run scripts.
 # The script only moves on to the next picture. The board reloads itself, and a picture stays until it's tapped.
-BOARD = HEAD % '<meta http-equiv="refresh" content="1800">\n' + """<a href="%s" onclick="return go()"><img src="board.png?%s" width="%d" height="%d" alt="Desk board"></a>
-<script>function go(){var n=%d,k=new Date().getTime()%%n;if(!n)return false;try{var m=parseInt(localStorage.getItem("k"),10);if(m>=0)k=(m+1)%%n;localStorage.setItem("k",k)}catch(e){}
-location.href="p"+(1+k)+".html";return false}</script>""" + FLASH.replace("%", "%%") + "</body></html>\n"
+BOARD = HEAD % '<meta http-equiv="refresh" content="1800">\n' + """<a href="%s" onclick="return go()"><img src="board.png?%s" width="%d" height="%d" alt="Desk board"></a><script>function go(){var n=%d,k=new Date().getTime()%%n;if(!n)return false;try{var m=parseInt(localStorage.getItem("k"),10);if(m>=0)k=(m+1)%%n;localStorage.setItem("k",k)}catch(e){}
+location.href="p"+(1+k)+".html?%s";return false}</script>""" + FLASH.replace("%", "%%") + "</body></html>\n"
 PICTURE = HEAD % "" + """<a href="./?%s"><img src="p%d.png?%s" width="%d" height="%d" alt="Picture. Tap for the board."></a>""" + FLASH.replace("%", "%%") + "</body></html>\n"
 
 if __name__ == "__main__":
@@ -207,10 +208,10 @@ if __name__ == "__main__":
     img = draw(board, wx, now).rotate(TURN, expand=True)
     img.quantize(16, dither=Image.Dither.NONE).convert("L").save(out / "board.png", optimize=True)
     stamp = now.strftime("%Y%m%d%H%M")
-    pics = sorted((ROOT / "photos").glob("*.png"))     # already cropped to W x H and in 16 grays
+    pics = sorted((ROOT / "photos").glob("*.png"))     # already cropped, 1300 wide and in 16 grays
     for n, p in enumerate(pics, 1):
-        Image.open(p).rotate(TURN, expand=True).save(out / f"p{n}.png", optimize=True)
-        (out / f"p{n}.html").write_text(PICTURE % (stamp, n, stamp, *img.size))
+        pic = Image.open(p).rotate(TURN, expand=True); pic.save(out / f"p{n}.png", optimize=True)
+        (out / f"p{n}.html").write_text(PICTURE % (stamp, n, stamp, *pic.size))
     first = f"p{1 + now.hour % len(pics)}.html" if pics else "./"
-    (out / "index.html").write_text(BOARD % (first, stamp, *img.size, len(pics)))
+    (out / "index.html").write_text(BOARD % (first, stamp, *img.size, len(pics), stamp))
     print("wrote", out / "board.png", (out / "board.png").stat().st_size // 1024, "KB")
