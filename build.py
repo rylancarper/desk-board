@@ -177,12 +177,17 @@ def draw(board, wx, now):
     put(R, bottom + 10, f"List updated {lists}", "Regular", 34, SOFT, "ra")
     return im
 
-PAGE = """<!DOCTYPE html>
+HEAD = """<!DOCTYPE html>
 <html><head><meta charset="utf-8"><title>Desk board</title>
 <meta name="robots" content="noindex,nofollow">
-<meta http-equiv="refresh" content="1800">
-<style>html,body{margin:0;padding:0;background:#fff}img{display:block;border:0}</style></head>
-<body><img id="b" src="board.png?%s" width="%d" height="%d" alt="Desk board"></body></html>
+%s<style>html,body{margin:0;padding:0;background:#fff}img{display:block;border:0}a{outline:0;-webkit-tap-highlight-color:rgba(0,0,0,0)}</style></head>
+<body>"""
+# Plain links, so a tap works even where the Kindle's old browser won't run scripts.
+# The script only picks a random picture. The board reloads itself, and a picture stays until it's tapped.
+BOARD = HEAD % '<meta http-equiv="refresh" content="1800">\n' + """<a href="%s" onclick="return go()"><img src="board.png?%s" width="%d" height="%d" alt="Desk board"></a>
+<script>function go(){var n=%d;if(!n)return false;location.href="p"+(1+new Date().getTime()%%n)+".html";return false}</script></body></html>
+"""
+PICTURE = HEAD % "" + """<a href="./?%s"><img src="p%d.png?%s" width="%d" height="%d" alt="Picture. Tap for the board."></a></body></html>
 """
 
 if __name__ == "__main__":
@@ -197,5 +202,11 @@ if __name__ == "__main__":
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     img = draw(board, wx, now).rotate(TURN, expand=True)
     img.quantize(16, dither=Image.Dither.NONE).convert("L").save(out / "board.png", optimize=True)
-    (out / "index.html").write_text(PAGE % (now.strftime("%Y%m%d%H%M"), *img.size))
+    stamp = now.strftime("%Y%m%d%H%M")
+    pics = sorted((ROOT / "photos").glob("*.png"))     # already cropped to W x H and in 16 grays
+    for n, p in enumerate(pics, 1):
+        Image.open(p).rotate(TURN, expand=True).save(out / f"p{n}.png", optimize=True)
+        (out / f"p{n}.html").write_text(PICTURE % (stamp, n, stamp, *img.size))
+    first = f"p{1 + now.hour % len(pics)}.html" if pics else "./"
+    (out / "index.html").write_text(BOARD % (first, stamp, *img.size, len(pics)))
     print("wrote", out / "board.png", (out / "board.png").stat().st_size // 1024, "KB")
