@@ -118,6 +118,8 @@ def draw(board, wx, now):
     put = lambda x, y, t, f, size, fill=INK, anchor="la": d.text((x, y), t, font=font(f, size), fill=fill, anchor=anchor)
     R, top, bottom, mid = W - RIGHT, 132, H - 62, LEFT + 510
     put(LEFT, 32, f"{now.strftime('%A, %B')} {now.day}", "Bold", 62)
+    d.rounded_rectangle([R - 186, 36, R, 108], radius=36, outline=INK, width=4)
+    put(R - 93, 72, "Sleep", "SemiBold", 42, anchor="mm")
     d.line([(LEFT, top), (R, top)], fill=INK, width=4)
     d.line([(mid, top + 34), (mid, bottom - 14)], fill=RULE, width=3)
 
@@ -196,7 +198,15 @@ setTimeout(function(){d.style.background="#fff"},500);
 setTimeout(function w(){if(i.complete||t++>20)b.removeChild(d);else setTimeout(w,250)},1000)})()</script>"""
 # Plain links, so a tap works even where the Kindle's old browser won't run scripts.
 # The script only moves on to the next picture. The board reloads itself, and a picture stays until it's tapped.
-BOARD = HEAD % '<meta http-equiv="refresh" content="1800">\n' + """<a href="%s" onclick="return go()"><img src="board.png?%s" width="%d" height="%d" alt="Desk board"></a><script>function go(){var n=%d,k=new Date().getTime()%%n;if(!n)return false;try{var m=parseInt(localStorage.getItem("k"),10);if(m>=0)k=(m+1)%%n;localStorage.setItem("k",k)}catch(e){}
+# The Kindle's browser reports taps but never a press-and-hold, so the Sleep button has its own link over that corner.
+SLEEP = '<a href="off.html" style="position:absolute;%s;width:150px;height:290px"></a>' % ("left:0;top:0" if TURN == 90 else f"right:0;top:{W - 290}px")
+# Black gives off far less of the light, and this page never reloads itself. A tap anywhere brings the board back.
+OFF = """<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Desk board</title><meta name="robots" content="noindex,nofollow">
+<style>html,body{margin:0;padding:0;background:#000}a{display:block;width:1072px;height:1284px;background:#000;outline:0;-webkit-tap-highlight-color:rgba(0,0,0,0)}</style></head>
+<body><a href="./" onclick="location.href='./?'+new Date().getTime();return false"></a></body></html>
+"""
+BOARD = HEAD % '<meta http-equiv="refresh" content="1800">\n' + """<a href="%s" onclick="return go()"><img src="board.png?%s" width="%d" height="%d" alt="Desk board"></a>""" + SLEEP.replace("%", "%%") + """<script>function go(){var n=%d,k=new Date().getTime()%%n;if(!n)return false;try{var m=parseInt(localStorage.getItem("k"),10);if(m>=0)k=(m+1)%%n;localStorage.setItem("k",k)}catch(e){}
 location.href="p"+(1+k)+".html?%s";return false}</script>""" + FLASH.replace("%", "%%") + "</body></html>\n"
 PICTURE = HEAD % "" + """<a href="./?%s"><img src="p%d.png?%s" width="%d" height="%d" alt="Picture. Tap for the board."></a>""" + FLASH.replace("%", "%%") + "</body></html>\n"
 
@@ -217,6 +227,7 @@ if __name__ == "__main__":
     for n, p in enumerate(pics, 1):
         pic = Image.open(p).rotate(TURN, expand=True); pic.save(out / f"p{n}.png", optimize=True)
         (out / f"p{n}.html").write_text(PICTURE % (stamp, n, stamp, *pic.size))
+    (out / "off.html").write_text(OFF)
     first = f"p{1 + now.hour % len(pics)}.html" if pics else "./"
     (out / "index.html").write_text(BOARD % (first, stamp, *img.size, len(pics), stamp))
     print("wrote", out / "board.png", (out / "board.png").stat().st_size // 1024, "KB")
