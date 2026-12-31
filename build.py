@@ -18,7 +18,7 @@ LAT, LON = 36.0014, -78.9382            # Duke West Campus
 W, H = 1228, 1072
 TURN = 90                               # 90: charging port on the left. 270: port on the right.
 M = 44
-INK, SOFT, RULE = 0, 85, 150
+INK, SOFT, RULE = 0, 0, 60             # grays wash out on the real screen, so small text is black too
 
 def font(name, size): return ImageFont.truetype(str(ROOT / "fonts" / f"{name}.ttf"), size)
 
@@ -127,19 +127,19 @@ def draw(board, wx, now):
         x = M + tw + 6; size = min(168, WR - x)
         im.paste(icon(code, size, bool(c["is_day"])), (WR - size, 350 - round(size * .94)))
         put(M, 384, WORDS.get(code, ""), "SemiBold", 58)
-        put(M, 462, f"High {round(wx['high'])}°, low {round(wx['low'])}°", "Regular", 44, SOFT)
-        put(M, 518, f"Rain {round(wx['rain'])}%", "Regular", 44, SOFT)
+        put(M, 462, f"High {round(wx['high'])}°, low {round(wx['low'])}°", "Regular", 47, SOFT)
+        put(M, 522, f"Rain {round(wx['rain'])}%", "Regular", 47, SOFT)
         col = (WR - M) / 3
         for i, (lab, t, hc, _) in enumerate(wx["hourly"]):
             x = round(M + col * i); h24 = int(lab.split()[0]) % 12 + (12 if lab.endswith("PM") else 0)
-            put(x, 668, lab, "Regular", 40, SOFT)
+            put(x, 664, lab, "Regular", 45, SOFT)
             im.paste(icon(hc, 104, 7 <= h24 < 18), (x - 4, 730))
             put(x, 852, f"{round(t)}°", "SemiBold", 60)
     else:
         put(M, 190, "Couldn't load", "Regular", 52); put(M, 252, "the weather.", "Regular", 52)
 
     # right, top: the to-do list, already in the order it should be done
-    L = mid + 34; y = top + 28; split = 664
+    L = mid + 34; y = top + 28; split = 682
     events = sorted((e for e in board.get("events", []) if datetime.fromisoformat(e["at"]).replace(tzinfo=TZ) >= now),
                     key=lambda e: e["at"])
     floor = split - 20 if events else bottom
@@ -150,12 +150,12 @@ def draw(board, wx, now):
     for it in items:
         lines = wrap(d, it["text"], tf, R - x)
         when = day_label(date.fromisoformat(it["due"]), today) if it.get("due") else ""
-        if y + 60 * len(lines) + (42 if when else 0) > floor: break
+        if y + 60 * len(lines) + (48 if when else 0) > floor: break
         d.rounded_rectangle([L, y + 10, L + 44, y + 54], radius=8, outline=INK, width=5)
         for l in lines: d.text((x, y), l, font=tf, fill=INK); y += 60
         late = when == "Overdue"
-        if when: put(x, y, when, "Bold" if late else "Regular", 38, INK if late else SOFT); y += 42
-        y += 24
+        if when: put(x, y, when, "Bold" if late else "Regular", 44, INK if late else SOFT); y += 48
+        y += 20
 
     # right, bottom: the next thing on the calendar, then the one after it
     if events:
@@ -167,14 +167,14 @@ def draw(board, wx, now):
         put(L, y + 4, f"{day_label(at(events[0]).date(), today)}, {clock(at(events[0]))}", "Regular", 48)
         if len(events) > 1 and y + 116 < bottom:
             n = at(events[1]); near = (n.date() - today).days < 7
-            t = f"Then: {events[1]['text']}, {n.strftime('%a') if near else n.strftime('%b ') + str(n.day)}, {clock(n)}"
-            put(L, y + 74, wrap(d, t, font("Regular", 36), R - L, 1)[0], "Regular", 36, SOFT)
+            t = f"Then: {events[1]['text']}, {n.strftime('%a') if near else n.strftime('%b ') + str(n.day)}"
+            put(L, y + 72, wrap(d, t, font("Regular", 45), R - L, 1)[0], "Regular", 45, SOFT)
 
     # footer: says plainly when either half is old
     up = datetime.fromisoformat(board["updated"]).astimezone(TZ)
     lists = clock(up) if up.date() == today else f"{up.strftime('%a, %b')} {up.day}"
-    put(M, bottom + 12, f"Weather {clock(now)}" if wx else f"Last try {clock(now)}", "Regular", 30, SOFT)
-    put(R, bottom + 12, f"List updated {lists}", "Regular", 30, SOFT, "ra")
+    put(M, bottom + 10, f"Weather {clock(now)}" if wx else f"Last try {clock(now)}", "Regular", 34, SOFT)
+    put(R, bottom + 10, f"List updated {lists}", "Regular", 34, SOFT, "ra")
     return im
 
 PAGE = """<!DOCTYPE html>
