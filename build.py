@@ -128,7 +128,7 @@ def draw(board, wx, now):
         temp = f"{round(c['temperature_2m'])}°"; tw = round(d.textlength(temp, font=font("Bold", 214)))
         put(LEFT - 4, 344, temp, "Bold", 214, anchor="ls")
         x = LEFT + tw + 6; size = min(168, WR - x)
-        im.paste(icon(code, size, bool(c["is_day"])), (WR - size, 350 - round(size * .94)))
+        if size >= 60: im.paste(icon(code, size, bool(c["is_day"])), (WR - size, 350 - round(size * .94)))
         put(LEFT, 384, WORDS.get(code, ""), "SemiBold", 58)
         put(LEFT, 462, f"High {round(wx['high'])}°, low {round(wx['low'])}°", "Regular", 47, SOFT)
         put(LEFT, 522, f"Rain {round(wx['rain'])}%", "Regular", 47, SOFT)
