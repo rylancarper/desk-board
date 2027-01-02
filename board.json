@@ -1,13 +1,13 @@
 {
-  "updated": "2027-01-01T06:38:00-05:00",
+  "updated": "2027-01-02T06:39:00-05:00",
   "todo": [
     {"text": "Send a text", "due": "2027-01-01"},
     {"text": "Write letter", "due": "2027-01-04"},
     {"text": "Print cord organizer", "due": "2027-01-09"},
-    {"text": "Check spring classes", "due": "2027-01-20", "hard": true}
+    {"text": "Check spring classes", "due": "2027-01-20", "hard": true},
+    {"text": "Study for a test"}
   ],
   "events": [
-    {"text": "Tent registration", "at": "2027-01-01T12:00"},
     {"text": "Call", "at": "2027-01-05T12:00"},
     {"text": "Classes start", "at": "2027-01-06T08:30"},
     {"text": "Chapter meeting", "at": "2027-01-10T17:00"}
